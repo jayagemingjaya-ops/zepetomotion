@@ -1,0 +1,672 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>ZepetoMotion ✨ – Ubah Foto Profil Zepeto Jadi GIF Gerak</title>
+    <!-- Google Font & Font Awesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Gif.js untuk render GIF dari canvas (CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: radial-gradient(circle at 10% 30%, #1f1730, #120c1f);
+            font-family: 'Quicksand', sans-serif;
+            min-height: 100vh;
+            padding: 2rem 1rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Container utama - glassmorphism + neon */
+        .glass-panel {
+            max-width: 880px;
+            width: 100%;
+            background: rgba(30, 25, 50, 0.65);
+            backdrop-filter: blur(14px);
+            border-radius: 3rem;
+            border: 1px solid rgba(255, 200, 100, 0.4);
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 210, 120, 0.2);
+            padding: 1.8rem 2rem 2.2rem;
+            transition: all 0.3s ease;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(130deg, #FFE6B0, #FFB347, #FF8C42);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-align: center;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 0.5rem;
+        }
+
+        .subhead {
+            text-align: center;
+            color: #cdbef5;
+            font-weight: 500;
+            margin-bottom: 28px;
+            font-size: 0.95rem;
+            background: rgba(0, 0, 0, 0.3);
+            display: inline-block;
+            width: auto;
+            margin-left: auto;
+            margin-right: auto;
+            padding: 5px 18px;
+            border-radius: 60px;
+            backdrop-filter: blur(4px);
+        }
+
+        /* Upload zone */
+        .upload-zone {
+            background: rgba(20, 14, 35, 0.7);
+            border: 2px dashed #ffbc6e;
+            border-radius: 2.5rem;
+            padding: 1.8rem 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.25s;
+            margin-bottom: 28px;
+        }
+
+        .upload-zone:hover {
+            background: rgba(255, 180, 80, 0.15);
+            border-color: #ffd58c;
+            transform: scale(0.98);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            color: #ffbc6e;
+            margin-bottom: 12px;
+        }
+
+        .upload-text {
+            font-weight: 600;
+            color: #f5e5c8;
+            font-size: 1rem;
+        }
+
+        .file-info {
+            font-size: 0.8rem;
+            color: #b9a9e0;
+            margin-top: 8px;
+        }
+
+        /* Preview area + efek canvas */
+        .preview-section {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 28px;
+            justify-content: center;
+            margin: 30px 0 25px;
+        }
+
+        .preview-card {
+            background: rgba(0, 0, 0, 0.45);
+            border-radius: 2rem;
+            padding: 1rem;
+            text-align: center;
+            flex: 1;
+            min-width: 200px;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 190, 80, 0.4);
+        }
+
+        .preview-label {
+            color: #ffdaa0;
+            font-weight: 700;
+            margin-bottom: 12px;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+        }
+
+        canvas, .static-preview {
+            width: 180px;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 28px;
+            background: #2a2440;
+            box-shadow: 0 12px 22px rgba(0, 0, 0, 0.3);
+            transition: all 0.2s;
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            border-radius: 28px;
+        }
+
+        .static-preview {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #2f2848;
+            color: #ad9fda;
+            font-size: 0.8rem;
+            margin: 0 auto;
+        }
+
+        /* Efek pilihan & tombol */
+        .effect-selector {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 2rem;
+            padding: 16px 18px;
+            margin: 10px 0 20px;
+        }
+
+        .effect-title {
+            font-weight: 700;
+            color: #f2deae;
+            margin-bottom: 12px;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .effect-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .effect-btn {
+            background: #2a2342;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 60px;
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 600;
+            color: #ede2ff;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .effect-btn i {
+            font-size: 0.9rem;
+        }
+
+        .effect-btn.active {
+            background: linear-gradient(120deg, #ff9f4a, #ffbd6e);
+            color: #1f152f;
+            box-shadow: 0 0 8px #ffb347;
+        }
+
+        .generate-btn {
+            background: linear-gradient(95deg, #ff9f4a, #ffbc6e);
+            border: none;
+            width: 100%;
+            padding: 14px 0;
+            font-size: 1.2rem;
+            font-weight: 800;
+            font-family: 'Quicksand', sans-serif;
+            border-radius: 2rem;
+            color: #201a32;
+            cursor: pointer;
+            transition: 0.2s;
+            margin: 20px 0 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            letter-spacing: 0.5px;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+        }
+
+        .generate-btn:active {
+            transform: scale(0.97);
+        }
+
+        .download-area {
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        .download-btn {
+            background: #2d2648;
+            border: 1px solid #ffbc6e;
+            padding: 12px 22px;
+            border-radius: 40px;
+            font-weight: 700;
+            color: #ffddb0;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            transition: 0.2s;
+            font-size: 1rem;
+        }
+
+        .download-btn.enabled {
+            background: #00a86b;
+            border-color: #c6ffb0;
+            color: white;
+            box-shadow: 0 0 8px #6affa3;
+        }
+
+        .download-btn.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status-text {
+            text-align: center;
+            margin-top: 18px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            background: #17112b80;
+            padding: 8px;
+            border-radius: 60px;
+            color: #dccdff;
+        }
+
+        footer {
+            font-size: 0.7rem;
+            text-align: center;
+            margin-top: 28px;
+            color: #8c7bb3;
+        }
+
+        @media (max-width: 580px) {
+            .glass-panel {
+                padding: 1.2rem;
+            }
+            canvas, .static-preview {
+                width: 140px;
+                height: 140px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="glass-panel">
+    <h1>
+        <i class="fas fa-magic"></i> 
+        ZepetoMotion
+        <i class="fas fa-grin-tongue-squint"></i>
+    </h1>
+    <div style="text-align: center;">
+        <div class="subhead">
+            <i class="fas fa-images"></i> Ubah foto profil Zepeto jadi GIF gerak keren!
+        </div>
+    </div>
+
+    <!-- Upload area -->
+    <div class="upload-zone" id="uploadZone">
+        <div class="upload-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+        <div class="upload-text">Klik atau taruh foto Zepeto di sini</div>
+        <div class="file-info">PNG, JPG, WEBP • resolusi terbaik 1:1</div>
+        <input type="file" id="fileInput" accept="image/*" style="display: none;">
+    </div>
+
+    <!-- Preview section -->
+    <div class="preview-section">
+        <div class="preview-card">
+            <div class="preview-label"><i class="fas fa-camera"></i> Foto Asli</div>
+            <div class="static-preview" id="staticPreview">
+                <i class="fas fa-user-astronaut" style="font-size: 3rem; opacity: 0.6;"></i>
+            </div>
+        </div>
+        <div class="preview-card">
+            <div class="preview-label"><i class="fas fa-film"></i> Preview Animasi (Live)</div>
+            <canvas id="animationCanvas" width="300" height="300" style="width:180px; height:180px;"></canvas>
+        </div>
+    </div>
+
+    <!-- Effect selection -->
+    <div class="effect-selector">
+        <div class="effect-title"><i class="fas fa-hand-peace"></i> Pilih gaya gerakan GIF:</div>
+        <div class="effect-buttons" id="effectButtons">
+            <button data-effect="bounce" class="effect-btn active"><i class="fas fa-arrow-alt-circle-up"></i> Bounce (memantul)</button>
+            <button data-effect="shake" class="effect-btn"><i class="fas fa-waveform"></i> Shake (gemetar)</button>
+            <button data-effect="float" class="effect-btn"><i class="fas fa-cloud-sun"></i> Float (melayang)</button>
+            <button data-effect="rotate" class="effect-btn"><i class="fas fa-undo-alt"></i> Gentle Rotate</button>
+            <button data-effect="heartbeat" class="effect-btn"><i class="fas fa-heartbeat"></i> Heartbeat (denyut)</button>
+        </div>
+    </div>
+
+    <!-- Generate & Download -->
+    <button id="generateGifBtn" class="generate-btn"><i class="fas fa-play-circle"></i> ✨ Buat GIF Animasi ✨</button>
+    
+    <div class="download-area">
+        <div id="downloadBtn" class="download-btn disabled">
+            <i class="fas fa-download"></i> Simpan GIF (Hasil)
+        </div>
+    </div>
+    <div id="statusMessage" class="status-text">
+        ⚡ Upload foto Zepeto, pilih efek, lalu klik "Buat GIF Animasi"
+    </div>
+    <footer>
+        💡 Zepeto tidak support GIF untuk profil, tapi kamu bisa pakai GIF ini untuk story, media sosial, atau koleksi pribadi! <br>
+        🎨 GIF berkualitas dengan durasi 2 detik (12-15 frame).
+    </footer>
+</div>
+
+<script>
+    (function(){
+        // DOM elements
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        const staticPreviewDiv = document.getElementById('staticPreview');
+        const animCanvas = document.getElementById('animationCanvas');
+        const ctx = animCanvas.getContext('2d');
+        const generateBtn = document.getElementById('generateGifBtn');
+        const downloadBtnDiv = document.getElementById('downloadBtn');
+        const statusMsg = document.getElementById('statusMessage');
+        
+        // Ukuran canvas internal 300x300 (kualitas GIF)
+        const CANVAS_W = 300;
+        const CANVAS_H = 300;
+        animCanvas.width = CANVAS_W;
+        animCanvas.height = CANVAS_H;
+        
+        let currentImage = null;        // Image object asli
+        let currentEffect = 'bounce';   // default
+        let isImageLoaded = false;
+        let generatedGifBlob = null;     // untuk download
+        
+        // --- efek animasi: masing2 mengembalikan { dx, dy, rotation, scale } berdasarkan progress [0..1] loop 2 detik
+        // durasi 2 detik (2000ms), kita buat 15 frame (frameRate ~7.5 fps smooth namun ringan)
+        // nanti di GIF encoder kita akan loop frames dengan delay 120-150ms. Kita set 15 frames ~ 2 detik.
+        
+        function computeTransform(effect, t) {
+            // t dalam range 0..1, (siklus penuh bolak-balik untuk beberapa efek)
+            // bounce: y berdasarkan sin^2 style memantul
+            let dx = 0, dy = 0, rotation = 0, scale = 1;
+            const cycleT = t * 2; // 0->2 untuk dua fase (bounce)
+            switch(effect) {
+                case 'bounce':
+                    // memantul seperti bola: posisi y -abs(sin(pi*t)) * amplitude
+                    const bounceY = -Math.abs(Math.sin(Math.PI * t * 2)) * 28;
+                    dy = bounceY;
+                    // sedikit squash & stretch
+                    if (t < 0.5) scale = 1 + Math.sin(Math.PI * t * 2) * 0.06;
+                    else scale = 1 - Math.sin(Math.PI * (t-0.5)*2) * 0.04;
+                    break;
+                case 'shake':
+                    // getar random lembut berdasarkan sin
+                    dx = Math.sin(t * Math.PI * 12) * 6;
+                    dy = Math.cos(t * Math.PI * 14) * 5;
+                    rotation = Math.sin(t * Math.PI * 20) * 0.04;
+                    break;
+                case 'float':
+                    // melayang naik turun + rotasi sedikit
+                    dy = Math.sin(t * Math.PI * 2) * 12;
+                    rotation = Math.sin(t * Math.PI * 1.8) * 0.06;
+                    break;
+                case 'rotate':
+                    // rotasi lembut bolak-balik
+                    rotation = Math.sin(t * Math.PI * 2) * 0.2;
+                    break;
+                case 'heartbeat':
+                    // denyut: skala membesar mengecil dengan cepat
+                    const beat = Math.sin(t * Math.PI * 4); // dua kali lebih cepat
+                    const scaleVal = 1 + (Math.abs(beat) * 0.12);
+                    scale = scaleVal;
+                    break;
+                default: break;
+            }
+            return { dx, dy, rotation, scale };
+        }
+        
+        // Fungsi untuk menggambar frame berdasarkan progress [0..1]
+        function drawFrame(image, effect, progress) {
+            if (!image) return;
+            ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+            const { dx, dy, rotation, scale } = computeTransform(effect, progress);
+            
+            const centerX = CANVAS_W/2;
+            const centerY = CANVAS_H/2;
+            const imgW = image.width;
+            const imgH = image.height;
+            
+            // hitung ukuran scaling untuk memenuhi canvas (cover crop proporsional)
+            const scaleToFit = Math.max(CANVAS_W / imgW, CANVAS_H / imgH);
+            let drawW = imgW * scaleToFit;
+            let drawH = imgH * scaleToFit;
+            let srcX = (drawW - CANVAS_W) / 2;
+            let srcY = (drawH - CANVAS_H) / 2;
+            
+            ctx.save();
+            ctx.translate(centerX + dx, centerY + dy);
+            ctx.rotate(rotation);
+            ctx.scale(scale, scale);
+            ctx.drawImage(image, -drawW/2, -drawH/2, drawW, drawH);
+            ctx.restore();
+        }
+        
+        // Pre-animate live preview (requestAnimationFrame loop)
+        let animationFrameId = null;
+        let startTime = null;
+        
+        function startLivePreview() {
+            if (!currentImage) return;
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            startTime = performance.now();
+            
+            function updatePreview(now) {
+                const elapsed = (now - startTime) / 1000; // detik
+                const t = (elapsed % 2) / 2;  // siklus 2 detik ulang
+                drawFrame(currentImage, currentEffect, t);
+                animationFrameId = requestAnimationFrame(updatePreview);
+            }
+            animationFrameId = requestAnimationFrame(updatePreview);
+        }
+        
+        function stopLivePreview() {
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+            }
+        }
+        
+        // Render ulang preview statis dan mulai animasi setelah image load
+        function loadImageFromFile(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = () => {
+                    currentImage = img;
+                    isImageLoaded = true;
+                    generatedGifBlob = null;
+                    downloadBtnDiv.classList.remove('enabled');
+                    downloadBtnDiv.classList.add('disabled');
+                    // tampilkan preview statis (foto asli di kotak kiri)
+                    const staticImg = document.createElement('img');
+                    staticImg.src = e.target.result;
+                    staticImg.style.width = '180px';
+                    staticImg.style.height = '180px';
+                    staticImg.style.objectFit = 'cover';
+                    staticImg.style.borderRadius = '28px';
+                    staticPreviewDiv.innerHTML = '';
+                    staticPreviewDiv.appendChild(staticImg);
+                    // mulai live preview canvas
+                    stopLivePreview();
+                    startLivePreview();
+                    statusMsg.innerHTML = '✅ Foto berhasil dimuat! Pilih efek gerak & klik "Buat GIF".';
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        // handler upload
+        uploadZone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                loadImageFromFile(e.target.files[0]);
+            }
+        });
+        
+        // Drag & drop
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.style.background = 'rgba(255, 180, 80, 0.25)';
+        });
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.style.background = '';
+        });
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.style.background = '';
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                loadImageFromFile(file);
+            } else {
+                statusMsg.innerHTML = '❌ Tolong upload file gambar (JPG/PNG/WEBP)';
+            }
+        });
+        
+        // Pilih effect
+        const effectBtns = document.querySelectorAll('.effect-btn');
+        effectBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                effectBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentEffect = btn.getAttribute('data-effect');
+                if (isImageLoaded) {
+                    // restart live preview dengan effect baru
+                    stopLivePreview();
+                    startLivePreview();
+                }
+                statusMsg.innerHTML = `🎮 Efek "${currentEffect}" dipilih. Generate GIF untuk hasil akhir.`;
+            });
+        });
+        
+        // --- Generate GIF menggunakan gif.js ---
+        async function generateGifFromEffect() {
+            if (!currentImage) {
+                statusMsg.innerHTML = '⚠️ Upload foto Zepeto terlebih dahulu!';
+                return;
+            }
+            statusMsg.innerHTML = '🌀 Membuat GIF animasi... mohon tunggu (proses bisa 2-5 detik).';
+            generateBtn.disabled = true;
+            generateBtn.style.opacity = '0.6';
+            
+            // Konfigurasi GIF: durasi total ~2 detik, 15 frame => delay 130ms per frame
+            const totalFrames = 18;   // lebih halus
+            const frameDelay = 110;    // ms per frame -> total ~1980ms
+            const gif = new GIF({
+                workers: 2,
+                quality: 10,
+                width: CANVAS_W,
+                height: CANVAS_H,
+                workerScript: 'https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.worker.js' // pakai CDN worker
+            });
+            
+            // offscreen canvas untuk render frame
+            const offCanvas = document.createElement('canvas');
+            offCanvas.width = CANVAS_W;
+            offCanvas.height = CANVAS_H;
+            const offCtx = offCanvas.getContext('2d');
+            
+            // loop frame
+            for (let i = 0; i <= totalFrames; i++) {
+                const progress = i / totalFrames;  // 0..1, loop animasi berulang dalam GIF akan seamless karena kita buat cycle 0->1
+                // animasi akan berjalan dari awal hingga akhir lalu loop di GIF viewer (repeat)
+                // compute transform berdasarkan progress (satu putaran penuh 0..1)
+                const { dx, dy, rotation, scale } = computeTransform(currentEffect, progress);
+                
+                offCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+                const centerX = CANVAS_W/2;
+                const centerY = CANVAS_H/2;
+                const imgW = currentImage.width;
+                const imgH = currentImage.height;
+                const scaleToFit = Math.max(CANVAS_W / imgW, CANVAS_H / imgH);
+                let drawW = imgW * scaleToFit;
+                let drawH = imgH * scaleToFit;
+                
+                offCtx.save();
+                offCtx.translate(centerX + dx, centerY + dy);
+                offCtx.rotate(rotation);
+                offCtx.scale(scale, scale);
+                offCtx.drawImage(currentImage, -drawW/2, -drawH/2, drawW, drawH);
+                offCtx.restore();
+                
+                // tambahkan frame ke gif
+                gif.addFrame(offCanvas, { copy: true, delay: frameDelay });
+            }
+            
+            gif.on('finished', (blob) => {
+                generatedGifBlob = blob;
+                const url = URL.createObjectURL(blob);
+                // aktifkan tombol download
+                downloadBtnDiv.classList.remove('disabled');
+                downloadBtnDiv.classList.add('enabled');
+                downloadBtnDiv.onclick = () => {
+                    if (generatedGifBlob) {
+                        const a = document.createElement('a');
+                        a.href = URL.createObjectURL(generatedGifBlob);
+                        a.download = `zepeto_motion_${currentEffect}.gif`;
+                        a.click();
+                        URL.revokeObjectURL(a.href);
+                        statusMsg.innerHTML = `✨ GIF selesai! Efek ${currentEffect} sudah diunduh.`;
+                    } else {
+                        statusMsg.innerHTML = '⚠️ Belum ada GIF, klik generate dulu.';
+                    }
+                };
+                statusMsg.innerHTML = `✅ GIF berhasil dibuat! Klik "Simpan GIF (Hasil)" untuk download. Efek: ${currentEffect}`;
+                generateBtn.disabled = false;
+                generateBtn.style.opacity = '1';
+                URL.revokeObjectURL(url);
+            });
+            
+            gif.on('error', (e) => {
+                console.error(e);
+                statusMsg.innerHTML = '❌ Gagal membuat GIF, coba refresh atau upload ulang.';
+                generateBtn.disabled = false;
+                generateBtn.style.opacity = '1';
+            });
+            
+            gif.render();
+        }
+        
+        generateBtn.addEventListener('click', () => {
+            if (isImageLoaded) {
+                generateGifFromEffect();
+            } else {
+                statusMsg.innerHTML = '📸 Upload foto Zepeto terlebih dahulu!';
+            }
+        });
+        
+        // reset download jika image berubah
+        window.addEventListener('load', () => {
+            // default preview kosong, tapi kita tampilkan placeholder
+            staticPreviewDiv.innerHTML = '<i class="fas fa-user-astronaut" style="font-size: 3rem; opacity: 0.6;"></i>';
+            ctx.fillStyle = "#2f2848";
+            ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+            ctx.fillStyle = "#b9a9e0";
+            ctx.font = "bold 16px 'Quicksand'";
+            ctx.fillText("✨ Zepeto", 100, 150);
+            ctx.fillText("Motion", 115, 190);
+        });
+    })();
+</script>
+</body>
+</html>
+```
